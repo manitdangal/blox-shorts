@@ -1,0 +1,267 @@
+diff --git a/kit/API.md b/kit/API.md
+index 3243199..d953fc3 100644
+--- a/kit/API.md
++++ b/kit/API.md
+@@ -27,7 +27,7 @@
+ | `cam` | `ews` `ws` `mls` `ms` `two` `mcu` `cu` `ecu` `ots` `low` `worm` `ground` `high` `top` `pov` `ins` |
+ | `subject` | who the camera frames |
+ | `mood` | `sunny`, `storm`, `night` (light, sky, fog) |
+-| `move` | `creep` (slow push), `push`, `reveal_push`, `crash_in`, `drift`, `lock` |
++| `move` | `creep` (slow push), `push`, `reveal_push`, `crash_in`, `drift`, `lock`, `dive` (starts high above, glides down; `dive_h` height, `dive_t` seconds) |
+ | `side` | 1 or -1: which side of the subject the camera stands |
+ | `aimUp` | true: frame higher (clouds above heads) |
+ | `flash`, `impact` | lightning flash and camera kick at `impact` s into the shot |
+@@ -40,7 +40,7 @@
+ | `at` | `[x, y]` on the set floor; the camera side is -y. Keep people 2.5+ apart |
+ | `walkTo` | `[x, y]`: walks there during the shot (feet locked to the floor, no sliding) |
+ | `yaw` | facing in degrees: 0 faces the camera side (-y), 90 faces +x, -90 faces -x |
+-| `anim` | idle, talk, walk, run, point, shrug, shock, scared, cheer, eat, cross_arms, think, sad, angry, wave, sit, facepalm |
++| `anim` | idle, talk, walk, run, point, shrug, shock, scared, cheer, eat, cross_arms, think, sad, angry, wave, sit, facepalm, dance, disco |
+ | `animAt` | `[[t, anim], ...]` switch the animation at shot time t |
+ | `face` | neutral, smile, grin, laugh, shock, scared, sad, worried, angry, smug, think, blink |
+ | `faceAt` | `[[t, face], ...]` |
+diff --git a/kit/blox/chars.py b/kit/blox/chars.py
+index abc51d6..b120369 100644
+--- a/kit/blox/chars.py
++++ b/kit/blox/chars.py
+@@ -13,11 +13,12 @@ import bpy, bmesh, math
+ from mathutils import Matrix, Vector, Euler, Quaternion
+ 
+ ANIMS = ['idle', 'talk', 'walk', 'run', 'point', 'shrug', 'shock', 'scared', 'cheer', 'eat',
+-         'cross_arms', 'think', 'sad', 'angry', 'wave', 'sit', 'facepalm']
++         'cross_arms', 'think', 'sad', 'angry', 'wave', 'sit', 'facepalm', 'dance', 'disco']
+ EXPRS = ['neutral', 'smile', 'grin', 'laugh', 'shock', 'scared', 'sad', 'worried', 'angry',
+          'smug', 'think', 'blink']
+ VISEMES = ['A', 'O', 'E', 'M']
+-HAIR_STYLES = ['short', 'curly', 'spiky', 'cap', 'long', 'pigtails', 'bald', 'bun', 'grey_old']
++HAIR_STYLES = ['short', 'curly', 'spiky', 'cap', 'long', 'pigtails', 'bald', 'bun', 'grey_old',
++               'long_swept', 'pigtails_tied', 'grey_full', 'spiky_tall']
+ 
+ # ---------------------------------------------------------------- rig layout (adult, rest)
+ HEAD_C = Vector((0, 0, 4.66))
+@@ -507,6 +508,43 @@ def _hair(name, style, mat, mat2=None):
+     elif style == 'bun':
+         base()
+         _add_ico(bm, P(0, 0.42, 0.88), 0.3, sub=2)
++    elif style == 'long_swept':   # glossy long hair, side-swept fringe, falls past the shoulders
++        _add_rbox(bm, P(0, 0.03, 0.66), (1.38, 1.36, 0.42), bevel=0.18, seg=3)
++        _add_rbox(bm, P(0, 0.5, -0.35), (1.4, 0.34, 1.75), bevel=0.14, seg=3)
++        for s in (1, -1):
++            _add_rbox(bm, P(s * 0.68, 0.02, -0.32), (0.2, 1.18, 1.65), bevel=0.09, seg=3)    # sides down to the shoulders
++            _add_rbox(bm, P(s * 0.86, -0.08, -0.98), (0.4, 0.95, 0.5), bevel=0.12, seg=3)    # resting on the shoulders
++        _add_rbox(bm, P(0.2, -0.6, 0.5), (0.95, 0.16, 0.3), bevel=0.08, seg=2,
++                  rot=Euler((0, math.radians(-14), 0)))                                       # swept fringe
++        _add_rbox(bm, P(-0.5, -0.58, 0.36), (0.34, 0.15, 0.5), bevel=0.07, seg=2,
++                  rot=Euler((0, math.radians(10), 0)))
++    elif style == 'pigtails_tied':  # big high pigtails with hair ties (mat2 = tie colour)
++        base()
++        tb = bmesh.new()
++        for s in (1, -1):
++            _add_ico(bm, P(s * 1.12, 0.18, 0.28), 0.32, scale=(1.0, 0.85, 1.35), sub=2)
++            _add_ico(bm, P(s * 1.22, 0.2, -0.22), 0.24, scale=(0.9, 0.85, 1.3), sub=2)
++            _add_ico(bm, P(s * 0.8, 0.16, 0.52), 0.17, sub=2)
++            _add_ico(tb, P(s * 0.92, 0.16, 0.5), 0.13, scale=(0.7, 1.0, 1.0), sub=2)
++        me = bpy.data.meshes.new(name + '_ties'); tb.to_mesh(me); tb.free()
++        obs.append(_obj(name + '_ties', me, mat2 or mat))
++    elif style == 'grey_full':      # grandpa: full swept-back grey hair
++        _add_rbox(bm, P(0, 0.42, 0.18), (1.36, 0.52, 0.6), bevel=0.15, seg=3)
++        for s in (1, -1):
++            _add_rbox(bm, P(s * 0.61, 0.15, 0.25), (0.18, 0.85, 0.5), bevel=0.07, seg=2)
++        _add_rbox(bm, P(0, 0.1, 0.7), (1.3, 1.05, 0.3), bevel=0.15, seg=3)
++        for i, x in enumerate((-0.35, 0.0, 0.35)):
++            _add_rbox(bm, P(x, -0.25, 0.82), (0.42, 0.6, 0.2), bevel=0.09, seg=2,
++                      rot=Euler((math.radians(12), 0, math.radians(6 * (i - 1)))))
++    elif style == 'spiky_tall':     # bigger anime spikes
++        base()
++        for k in range(11):
++            az = 2 * math.pi * k / 11
++            d = Vector((0.6 * math.sin(az), -0.55 * math.cos(az) + 0.1, 1.0))
++            b = Vector((0.45 * math.sin(az), -0.42 * math.cos(az) + 0.05, 0.68))
++            _add_cone(bm, P(*b), d, 0.22, 0.7)
++        _add_cone(bm, P(0, 0.05, 0.78), (0, -0.1, 1), 0.27, 0.75)
++        _add_cone(bm, P(0.2, -0.45, 0.62), (0.3, -1, 0.3), 0.18, 0.45)
+     elif style == 'grey_old':
+         _add_rbox(bm, P(0, 0.42, 0.18), (1.34, 0.5, 0.55), bevel=0.15, seg=3)
+         for s in (1, -1):
+@@ -515,7 +553,7 @@ def _hair(name, style, mat, mat2=None):
+         raise ValueError(style)
+     if len(bm.verts):
+         me = bpy.data.meshes.new(name); bm.to_mesh(me)
+-        obs.append(_obj(name, me, mat, smooth=style not in ('curly', 'spiky'), ang=40))
++        obs.append(_obj(name, me, mat, smooth=style not in ('curly', 'spiky', 'spiky_tall'), ang=40))
+     bm.free()
+     return obs
+ 
+@@ -650,7 +688,7 @@ def make_char(name, spec):
+     _parent(fo, arm, 'head')
+     # hair
+     for ob in _hair(name + '_hair', spec.get('hair', 'short'), M_hair,
+-                    _cmat(spec.get('cap_color', (0.1, 0.3, 0.85)), 'cap', rough=0.5)):
++                    _cmat(spec.get('cap_color', spec.get('tie_hair', (0.1, 0.3, 0.85))), 'cap', rough=0.5)):
+         ob['rbx_role'] = 'hair'
+         _parent(ob, arm, 'head')
+     # extras
+@@ -685,11 +723,35 @@ def make_char(name, spec):
+         bc = _cmat(_shade_col(shirt, 0.6), 'button', rough=0.4)
+         for z in (3.5, 3.15, 2.8):
+             acc.append(_rbox(name + '_btn%.1f' % z, (0.27, -0.53, z), (0.08, 0.04, 0.08), bc, bevel=0.02))
++    if 'hoodie' in extras:
++        hc = _cmat(_shade_col(shirt, 0.86), 'hood', rough=0.55, sheen=0.25)
++        acc.append(_rbox(name + '_hood', (0, 0.42, 3.95), (1.5, 0.5, 0.42), hc, bevel=0.15))
++        acc.append(_rbox(name + '_kpocket', (0, -0.515, 2.85), (1.1, 0.05, 0.5), hc, bevel=0.04))
++        sc_ = _cmat(spec.get('string_color', (0.96, 0.96, 0.94)), 'string', rough=0.5)
++        for s in (1, -1):
++            acc.append(_rbox(name + '_string%d' % s, (0.2 * s, -0.53, 3.55), (0.05, 0.04, 0.55), sc_, bevel=0.015))
++    if 'stripe' in extras:
++        acc.append(_rbox(name + '_stripe', (0, -0.51, 3.1), (2.02, 0.03, 0.22),
++                         _cmat(spec.get('stripe_color', (1, 1, 1)), 'stripe', rough=0.5), bevel=0.02))
+     for ob in acc:
+         ob['rbx_role'] = 'acc'
+         _parent(ob, arm, 'torso')
+         parts.append(ob)
+ 
++    if 'sneakers' in extras:
++        so = _cmat(spec.get('sole_color', (0.97, 0.97, 0.97)), 'sole', rough=0.5)
++        for s, sd in ((1, 'L'), (-1, 'R')):
++            ob = _rbox(name + '_sole.' + sd, (0.5 * s, -0.07, 0.045), (1.0, 1.14, 0.09), so, bevel=0.03)
++            ob['rbx_role'] = 'leg'; _parent(ob, arm, 'foot.' + sd); parts.append(ob)
++    if 'blush' in extras:
++        bc = _mat('rbx_blush', (1.0, 0.45, 0.5), rough=0.6)
++        for s in (1, -1):
++            pnt = _wrap((0.36 * s, -0.14), 0.006)
++            bb = bmesh.new(); _add_ico(bb, (0, 0, 0), 0.085, scale=(1.25, 0.18, 0.75), sub=2)
++            me = bpy.data.meshes.new(name + '_blush%d' % s); bb.to_mesh(me); bb.free()
++            ob = _obj(name + '_blush%d' % s, me, bc)
++            d = pnt - HEAD_C; ob.location = pnt; ob.rotation_euler = (0, 0, math.atan2(d.x, -d.y))
++            ob['rbx_role'] = 'face'; _parent(ob, arm, 'head')
+     # Beta Version prints: chest (unless a tie/apron/cardigan covers it), always the back, and the cap front
+     prints = []
+     if not ({'tie', 'apron', 'cardigan'} & set(extras)):
+@@ -881,6 +943,22 @@ def _static(anim, t):
+             P.update(_arm_fk(s, fwd=28, out=4, elbow=38))
+         P['torso'] = _R(-3, 0, 0)
+         root = Vector((0, 0, 1.6 + 0.485 - HIP_Z))
++    elif anim == 'dance':  # bouncy groove, about 2.2 beats a second
++        b = math.sin(2 * math.pi * 1.1 * t); up = max(0.0, b); dn = max(0.0, -b)
++        P.update(_arm_fk(1, fwd=25 + 35 * up, out=50 + 95 * up, elbow=35 + 40 * dn))
++        P.update(_arm_fk(-1, fwd=25 + 35 * dn, out=50 + 95 * dn, elbow=35 + 40 * up))
++        P.update(_leg(1, fwd=6 + 14 * up, knee=10 + 26 * up))
++        P.update(_leg(-1, fwd=6 + 14 * dn, knee=10 + 26 * dn))
++        P['torso'] = _R(-3, 10 * b, 9 * b); P['head'] = _R(-5, -6 * b, -9 * b)
++        root = Vector((0.12 * b, 0, 0.1 * abs(math.sin(2 * math.pi * 2.2 * t)) - 0.08))
++    elif anim == 'disco':  # point up, point down, swap sides
++        b = math.sin(2 * math.pi * 1.0 * t)
++        P.update(_arm_fk(-1, fwd=20, out=95 + 70 * b, elbow=5))
++        P.update(_arm_fk(1, fwd=20, out=95 - 70 * b, elbow=5))
++        P.update(_leg(1, fwd=8 * max(0, b), knee=18 * max(0, b), out=6))
++        P.update(_leg(-1, fwd=8 * max(0, -b), knee=18 * max(0, -b), out=6))
++        P['torso'] = _R(0, 0, 12 * b); P['head'] = _R(-6, 8 * b, 10 * b)
++        root = Vector((0.1 * b, 0, 0.06 * abs(math.sin(2 * math.pi * 2.0 * t)) - 0.05))
+     elif anim == 'facepalm':
+         P.update(_arm_fk(-1, fwd=120, out=20, elbow=50, spread=-70))
+         P.update(_arm_fk(1, fwd=4, out=3, elbow=10))
+diff --git a/kit/blox/compile.py b/kit/blox/compile.py
+index decc019..7cefa36 100644
+--- a/kit/blox/compile.py
++++ b/kit/blox/compile.py
+@@ -14,6 +14,16 @@ EP = os.path.abspath(argv[0])
+ SPEC = json.load(open(os.path.join(EP, 'timed.json'), encoding='utf8'))
+ WORDS = json.load(open(os.path.join(EP, 'words.json'), encoding='utf8'))
+ FPS = 30; N = int(math.ceil(SPEC['dur'] * FPS))
++
++def _branding_on():
++    """kit/config.json {"branding": false} turns off the Beta Version logo (prints, posters, watermark, end card)."""
++    try:
++        cfg = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'config.json')
++        return json.load(open(cfg, encoding='utf8')).get('branding', True) is not False
++    except Exception:
++        return True
++BRANDING = _branding_on()
++
+ import places as _places
+ _places.register_things(SPEC.get('things', {}))   # the story's own blocky objects
+ PLACES = SPEC.get('places', {})   # the story's own places (specs, see places.py); built-in names need none
+@@ -223,6 +233,10 @@ def solve_cam(s, tl, heads):
+     elif mv == 'drift':
+         tgt = tgt + Vector((math.sin(tl * 3.1) * 0.006 * fw, 0, math.sin(tl * 2.3 + 1) * 0.006 * fw))
+     eye = tgt + (eye - tgt) / sc_
++    if mv == 'dive':  # start high above the town looking down, glide down onto the shot (ease out)
++        dt = s.get('dive_t', min(1.8, dur)); u = max(0.0, min(1.0, tl / max(dt, 0.1))); u = 1 - (1 - u) ** 3
++        start = tgt + Vector((0, -s.get('dive_h', 70) * 0.12, s.get('dive_h', 70)))
++        eye = start.lerp(eye, u)
+     if s.get('flash') or mv == 'crash_in':  # kick on impact frames (impact = given, else the first bolt)
+         bolts = [float(f.split('@')[1]) for a in s['actors'] for f in a.get('fx', []) if f.startswith('bolt@')]
+         ti = s.get('impact', min(bolts) if bolts else 0.0) + 1 / FPS; fi = int(round((tl - ti) * FPS))
+@@ -420,5 +434,9 @@ print('CLASH frames', len(CLASH))
+ 
+ sc.render.filepath = os.path.join(EP, 'frames', '#####')
+ sc.render.image_settings.file_format = 'JPEG'; sc.render.image_settings.quality = 92
++if not BRANDING:  # drop every logo object: brand plates, atlas posters/decals, shirt and cap prints
++    _gone = [o for o in bpy.data.objects if o.get('brand') or '_print_' in o.name]
++    for o in _gone: bpy.data.objects.remove(o, do_unlink=True)
++    print('branding off: removed', len(_gone), 'logo objects')
+ bpy.ops.wm.save_as_mainfile(filepath=os.path.join(EP, 'scene.blend'))
+ print('saved', os.path.join(EP, 'scene.blend'), 'frames', N)
+diff --git a/kit/blox/post.py b/kit/blox/post.py
+index a2e7527..6fad3af 100644
+--- a/kit/blox/post.py
++++ b/kit/blox/post.py
+@@ -26,6 +26,19 @@ META = {'title': 'Made with Beta Version Blox Studio', 'comment': 'Made with Bet
+         'artist': 'Beta Version', 'description': 'Made with Beta Version Blox Studio', 'copyright': 'Beta Version'}
+ 
+ 
++def _branding_on():
++    """kit/config.json {"branding": false} turns off the Beta Version logo (prints, posters, watermark, end card)."""
++    try:
++        cfg = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'config.json')
++        return json.load(open(cfg, encoding='utf8')).get('branding', True) is not False
++    except Exception:
++        return True
++BRANDING = _branding_on()
++if not BRANDING:
++    TAG_S = 0.0
++    META = {}
++
++
+ def norm(w): return re.sub(r"[^a-z0-9']", '', w.lower())
+ 
+ 
+@@ -635,6 +648,7 @@ def _sized(W, H):
+ 
+ def _finish(im):
+     """Brand pass on every frame: wordmark top-right, 4 % in from the right edge, just below the Shorts top bar."""
++    if not BRANDING: return im.convert('RGBA')
+     W, H = im.size; (p, pad) = _sized(W, H)
+     x = int(W - 0.04 * W - (p.width - 2 * pad)) - pad; y = int(0.085 * H) - pad
+     base = im.convert('RGBA'); base.alpha_composite(p, (x, y)); return base
+@@ -656,10 +670,12 @@ def comp_frame(i, n):
+         dr.text((cx, cy), w, font=f, anchor='mm', fill=(255, 222, 40) if key else (255, 255, 255), stroke_width=int(10 * sc * s), stroke_fill=(20, 15, 25))
+         bb = dr.textbbox((cx, cy), w, font=f, anchor='mm', stroke_width=int(10 * sc * s))  # mark as a corner badge on the caption
+         mw = int(0.5 * size)
+-        if mw not in G['mks']: G['mks'][mw] = _badge(G['mk'], mw, 0.95, shadow=0.7, blur=3, off=2)
+-        mp, mpad = G['mks'][mw]
+-        mh = mp.height - 2 * mpad; mx = int(min(W - 0.03 * W - mw, bb[2] - 0.25 * mw)) - mpad; my = int(bb[1] - 0.55 * mh) - mpad
+-        im.alpha_composite(mp, (mx, my))
++        if not BRANDING: mw = 0
++        if mw and mw not in G['mks']: G['mks'][mw] = _badge(G['mk'], mw, 0.95, shadow=0.7, blur=3, off=2)
++        if mw:
++          mp, mpad = G['mks'][mw]
++          mh = mp.height - 2 * mpad; mx = int(min(W - 0.03 * W - mw, bb[2] - 0.25 * mw)) - mpad; my = int(bb[1] - 0.55 * mh) - mpad
++          im.alpha_composite(mp, (mx, my))
+     im.convert('RGB').save(os.path.join(d, 'comp', f'{i:05d}.jpg'), quality=94)
+ 
+ def tag_frame(i, n, W, H):
+diff --git a/kit/blox/sets.py b/kit/blox/sets.py
+index d683892..5f57bd0 100644
+--- a/kit/blox/sets.py
++++ b/kit/blox/sets.py
+@@ -1076,6 +1076,9 @@ MOODS = {
+         prac_col=(1.0, 0.78, 0.55), prac_int=1.0,
+         fog=0.016, wet=0.7, win=1.0, lamp=1.0, neon=1.0, prac=1.0, expo=-0.2),
+ }
++# power cut: night with every window, street lamp and neon off, a little moonlight
++MOODS['blackout'] = dict(MOODS['night'], win=0.0, lamp=0.0, neon=0.0, prac=0.0, prac_int=0.0, ext_key=0.30, ext_fill=0.14,
++                         lit_str=0.8, fog=0.02, expo=0.15)
+ _LAST = ('sunny', 1.0)
+ 
+ 

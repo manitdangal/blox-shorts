@@ -1,0 +1,8 @@
+blox-studio/
+__pycache__/
+*.pyc
+*.blend
+*.blend1
+*.mp4
+*.wav
+music.mp3
