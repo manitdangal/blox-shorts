@@ -5,7 +5,7 @@
 Paste into Claude Code:
 
 ```text
-Clone https://github.com/manitdangal/blox-shorts-blender into my Documents folder and run its setup.ps1 with -Engine all -Test
+Clone https://github.com/manitdangal/blox-shorts into my Documents folder and run its setup.ps1 with -Engine all -Test
 (on macOS/Linux: bash setup.sh all --test). Install anything missing. When the test video is ready, tell me its path.
 ```
 

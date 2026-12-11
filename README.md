@@ -24,14 +24,14 @@ An NVIDIA GPU renders Blender fastest; any GPU works.
 Open Claude Code in any folder and paste:
 
 ```text
-Clone https://github.com/manitdangal/blox-shorts-blender, run its setup.ps1 with -Engine all -Test, and tell me when the test videos are ready.
+Clone https://github.com/manitdangal/blox-shorts, run its setup.ps1 with -Engine all -Test, and tell me when the test videos are ready.
 ```
 
 ### By hand (Windows)
 
 ```powershell
-git clone https://github.com/manitdangal/blox-shorts-blender
-cd blox-shorts-blender
+git clone https://github.com/manitdangal/blox-shorts
+cd blox-shorts
 powershell -ExecutionPolicy Bypass -File .\setup.ps1 -Test
 ```
 
