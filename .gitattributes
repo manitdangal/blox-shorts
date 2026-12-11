@@ -3,3 +3,4 @@
 *.patch -text
 *.png binary
 *.jpg binary
+*.glb binary

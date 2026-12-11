@@ -1,4 +1,11 @@
 blox-studio/
+asset-library/
+.venv-tools/
+node_modules/
+render/
+snaps/
+sheet.jpg
+films/
 __pycache__/
 *.pyc
 *.blend

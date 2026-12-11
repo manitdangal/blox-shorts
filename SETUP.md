@@ -1,6 +1,7 @@
 # Setup, step by step
 
 `setup.ps1` does all of this for you. This page explains each step so you can fix it if something goes wrong.
+Steps 2-5 are the **Blender** engine; the **three.js** and **mixed** engines are at the end.
 
 ## 1. Tools
 
@@ -10,6 +11,7 @@
 | ffmpeg | audio and video | `ffmpeg -version` | `winget install Gyan.FFmpeg` |
 | uv | gets Python 3.11 for the voice | `uv --version` | `winget install astral-sh.uv` |
 | Blender 5.2+ | the 3D and rendering | `C:\Program Files\Blender Foundation\` | `winget install BlenderFoundation.Blender` |
+| Node.js 18+ | three.js and mixed engines | `node --version` | `winget install OpenJS.NodeJS.LTS` |
 | Claude Code | writes and directs the films | `claude --version` | [claude.com/claude-code](https://claude.com/claude-code) |
 
 After installing with winget, close and reopen the terminal so the new tools are found.
@@ -48,8 +50,8 @@ Always run the kit with `blox-studio\.venv\Scripts\python`.
 
 ## 6. The skill
 
-Setup copies `skill\SKILL.md` to `%USERPROFILE%\.claude\skills\blox-shorts-blender\SKILL.md` and writes your kit path into it.
-Restart Claude Code, then type `/blox-shorts-blender` and your idea.
+Setup copies `skill\` to `%USERPROFILE%\.claude\skills\blox-shorts\` and writes your folder paths into it.
+Restart Claude Code, then type `/blox-shorts` and your idea.
 
 ## 7. Test
 
@@ -61,6 +63,19 @@ cd blox-studio
 You get `kit\projects\test10\out\test10.mp4` (10 s). It should have sound: if the log says `NO VOICE`, run
 `.venv\Scripts\python -m pip install -r kit\requirements-voice.txt` and try again.
 
+## three.js engine
+
+- `npm install` in `engines\threejs\template` (three.js + the browser driver; uses your installed Edge or Chrome to render).
+- `.venv-tools\` (Python 3.11) with `faster-whisper` for `tools\make_timing.py` (voice -> captions and mouth movement).
+- Test: `cd engines\threejs\template`, `node render.js sheet` (stills) and `node render.js 2` (video, `render\template.mp4`).
+
+## Mixed engine
+
+- Everything from three.js, plus `npm install` in `engines\mixed\template`.
+- The asset library: `.venv-tools\Scripts\python assets\build_library.py asset-library` (about 2 GB, 30-60 minutes, needs Blender).
+  Interrupted? Run it again: finished downloads are kept. `--limit 2` makes a tiny test library in a few minutes.
+- The mixed template's demo models are in the repo, so the demo renders without the library.
+
 ## Common problems
 
 | Problem | Fix |
@@ -70,4 +85,6 @@ You get `kit\projects\test10\out\test10.mp4` (10 s). It should have sound: if th
 | Kokoro won't install | your Python is 3.13+; delete `blox-studio\.venv` and rerun setup (it uses 3.11) |
 | Blender not found | set `$env:BLENDER = "C:\path\to\blender.exe"` and rerun setup |
 | Render is very slow | no NVIDIA GPU: it works, just takes longer. Make shorter videos while testing |
+| `No native Edge, Chrome or Chromium found` | install Chrome or Edge, or set `$env:CHROME` to its .exe |
+| three.js frame is black or `asset "x" was not loaded` | run `node render.js sheet` and read the PAGE ERROR line; add the model with `pick_assets.py` |
 | Out of memory | each render process needs about 4 GB RAM; close other apps |

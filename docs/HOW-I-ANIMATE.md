@@ -80,3 +80,42 @@ Rendering takes minutes; a stills sheet takes seconds.
 `kit/projects/umbrella/finish.py` lays animated rain over the storm shots and mixes a music track under the voice
 (ducked when someone speaks). `make_sfx.py` builds a sound effects track from the kit's synthesized sounds.
 Use music you made or have the rights to.
+
+---
+
+# The three.js engine
+
+Same idea, different tool: the film is one JavaScript file, `src/film.js`, and the browser draws it.
+`window.renderOut(t)` draws second `t` of the film. It never remembers the frame before, so the renderer can open
+two browser copies and draw different parts of the film at the same time.
+
+```
+voice.mp3 ──► make_timing.py ──► src/timing.js (word captions, mouth movement) + audio/mix.wav
+                                        │
+                     src/film.js: cast, sets, shots  ──► node render.js sheet  ──► sheet.jpg  ← check this first!
+                                        │
+                                        └──► node render.js 2 ──► render/<film>.mp4
+```
+
+| Piece | What it does |
+|---|---|
+| **Characters** | `K.makeChar({ shirt, pants, hair, ... })`: blocky bodies with a **drawn face** (eyes, brows, mouth shapes, tears, blush) that changes every frame |
+| **Acting** | `c.set({ x, z, ry, arms, legs, ...walk(t) }, { m: 'grin', mo: talk(t), tear: 1 })`: the mouth follows the voice automatically |
+| **Sets** | ground, hills, houses, trees, lamps, benches, textured boxes (cobble, brick, wood, plaster...) |
+| **Light looks** | `morn`, `day`, `warm`, `gray`, `cold`, `dusk`, `room`, `hosp`: sky, sun, shadows and bloom in one call |
+| **2D on top** | emoji, speech bubbles, flashes, stamps, banners: drawn on the same canvas, so they're part of the video |
+
+Live preview: `npm run preview` and open `http://localhost:5173/?play`. Edit, reload, see it.
+
+# The mixed engine
+
+The three.js engine plus real 3D models. `pick_assets.py` copies models from the library (or a `.glb` you exported
+from Blender) into the film, and `src/assets.js` places them:
+
+```js
+place(set, 'mint-cartoon-shop-building', { x: 3, z: -18, h: 4.5 });            // a library building, 4.5 m tall
+student.set({ x, z, anim: 'Walk', t, face: { shocked: 1 } });                   // a rigged library person
+```
+
+Main characters stay kit characters (their drawn faces act best); library people fill the crowd, library buildings
+and props make the place real. Anything else you build in Blender comes in with `blender_to_glb.py`.

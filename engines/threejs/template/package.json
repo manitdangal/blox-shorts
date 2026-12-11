@@ -1,0 +1,14 @@
+{
+  "name": "blox-shorts-film",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "preview": "node preview.js",
+    "render": "node render.js 2",
+    "sheet": "node sheet.js"
+  },
+  "dependencies": {
+    "three": "^0.180.0",
+    "puppeteer-core": "^25.0.0"
+  }
+}

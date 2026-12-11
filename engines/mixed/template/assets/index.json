@@ -1,0 +1,83 @@
+{
+ "mint-cartoon-suburban-house": {
+  "type": "static",
+  "category": "houses",
+  "file": "mint-cartoon-suburban-house.glb",
+  "size_m": [
+   1.6167,
+   1.3903,
+   1.9101
+  ],
+  "animations": [],
+  "face_keys": [],
+  "source": "mint",
+  "page": "https://mint.gg/free-3d-models/cartoon-suburban-house",
+  "license": "CC0"
+ },
+ "mint-cartoon-shop-building": {
+  "type": "static",
+  "category": "houses",
+  "file": "mint-cartoon-shop-building.glb",
+  "size_m": [
+   1.7435,
+   1.9068,
+   1.7843
+  ],
+  "animations": [],
+  "face_keys": [],
+  "source": "mint",
+  "page": "https://mint.gg/free-3d-models/cartoon-shop-building",
+  "license": "CC0"
+ },
+ "mint-cartoon-oak-tree": {
+  "type": "static",
+  "category": "trees",
+  "file": "mint-cartoon-oak-tree.glb",
+  "size_m": [
+   1.7512,
+   1.6144,
+   1.8976
+  ],
+  "animations": [],
+  "face_keys": [],
+  "source": "mint",
+  "page": "https://mint.gg/free-3d-models/cartoon-oak-tree",
+  "license": "CC0"
+ },
+ "mint-cartoon-pine-tree": {
+  "type": "static",
+  "category": "trees",
+  "file": "mint-cartoon-pine-tree.glb",
+  "size_m": [
+   1.4553,
+   1.4545,
+   1.8965
+  ],
+  "animations": [],
+  "face_keys": [],
+  "source": "mint",
+  "page": "https://mint.gg/free-3d-models/cartoon-pine-tree",
+  "license": "CC0"
+ },
+ "student-in-a-hoodie-7c8223": {
+  "type": "rigged",
+  "category": "character",
+  "file": "student-in-a-hoodie-7c8223.glb",
+  "size_m": [
+   1.6953,
+   0.3707,
+   1.7435
+  ],
+  "animations": [],
+  "face_keys": [
+   "angry",
+   "blink",
+   "happy",
+   "sad",
+   "shocked"
+  ],
+  "source": "polyfork",
+  "page": "https://polyfork.dev/asset/student-in-a-hoodie-7c8223",
+  "license": "Polyfork free licence (mesh CC BY 4.0)"
+ }
+}
